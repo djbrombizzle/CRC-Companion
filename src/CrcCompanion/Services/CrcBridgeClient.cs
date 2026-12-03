@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
@@ -25,6 +26,19 @@ namespace CrcCompanion.Services
         private Thread? _thread;
 
         public BridgeCids Cids { get; } = new BridgeCids();
+
+        private readonly System.Collections.Concurrent.ConcurrentQueue<string> _readouts = new System.Collections.Concurrent.ConcurrentQueue<string>();
+
+        /// <summary>
+        /// What CRC showed in its ERAM Response Area since the last call (QF readouts, from a typed QF or a middle-click
+        /// on a data block), oldest first. Needs a bridge of protocol 6 or later.
+        /// </summary>
+        public List<string> TakeReadouts()
+        {
+            var list = new List<string>();
+            while (_readouts.TryDequeue(out var t)) list.Add(t);
+            return list;
+        }
 
         /// <summary>Connected to the bridge's pipe.</summary>
         public bool Connected { get; private set; }
@@ -95,6 +109,11 @@ namespace CrcCompanion.Services
                         if (r == null) continue;
                         if (r.Kind == "hello") { BridgeStatus = r.Status; CrcVersion = r.CrcVersion; BridgeProtocol = r.Protocol; continue; }
                         if (r.Kind == "FlightPlan" || r.Kind == "EramTrack") Cids.Apply(r, DateTime.UtcNow);
+                        else if (r.Kind == "ra" && r.Text.Length > 0)
+                        {
+                            _readouts.Enqueue(r.Text);
+                            while (_readouts.Count > 50) _readouts.TryDequeue(out _);
+                        }
                     }
                 }
                 catch (TimeoutException)

@@ -26,6 +26,26 @@ namespace CrcCompanion.Core
 
         public int Count { get { lock (_sync) return _byCallsign.Count; } }
 
+        /// <summary>
+        /// The flight a readout from CRC's Response Area is about (a QF readout: "1534 UAL1183 990 B738/L ..."): the first
+        /// word of its first line that's a flight CRC or VATSIM knows, or null (other readouts, errors).
+        /// </summary>
+        public static string? ReadoutCallsign(string text, Func<string, bool> isFlight, Func<string, string?>? cidOf = null)
+        {
+            static string[] Words(string s) => s.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(w => w.Trim().ToUpperInvariant()).ToArray();
+            static bool Shape(string w) => w.Length >= 2 && w.Length <= 10 && char.IsLetter(w[0]) && w.All(char.IsLetterOrDigit);
+            var first = text.Split('\n').FirstOrDefault(l => l.Trim().Length > 0) ?? "";
+            foreach (var w in Words(first))
+                if (Shape(w) && isFlight(w)) return w;
+            // Elsewhere in the readout: only a flight whose CRC CID is in it too, so a fix or remark can't pass for one.
+            if (cidOf == null) return null;
+            var all = Words(text);
+            foreach (var w in all)
+                if (Shape(w) && isFlight(w) && cidOf(w) is { Length: 3 } cid && all.Contains(cid)) return w;
+            return null;
+        }
+
         /// <summary>Takes a bridge line: flight plans set CIDs, ERAM tracks set the owning sector. True if anything changed.</summary>
         public bool Apply(BridgeReport r, DateTime nowUtc)
         {

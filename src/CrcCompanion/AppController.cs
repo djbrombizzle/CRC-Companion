@@ -199,10 +199,20 @@ namespace CrcCompanion
         /// <summary>
         /// While CFR is open, every aircraft QF'd in CRC (typed, or a middle-click on its data block) is added to it,
         /// as in ERAM. The vUSALink App or Lite reads CRC's QF readouts and renews the aircraft's time in cids.json;
-        /// this checks the file every second and adds what's newer than the last one seen.
+        /// this checks the file every second and adds what's newer than the last one seen. With the CRC bridge, CRC's own
+        /// QF readouts come straight from CRC's Response Area, with no vUSALink app needed.
         /// </summary>
         private void CheckQfs()
         {
+            foreach (var text in _bridge.TakeReadouts())
+            {
+                var cs = BridgeCids.ReadoutCallsign(text, w => _bridge.Cids.Find(w) != null || FindPilot(w) != null
+                    || Snapshot?.Prefiles.Any(p => string.Equals(p.Callsign, w, StringComparison.OrdinalIgnoreCase)) == true,
+                    w => _bridge.Cids.Find(w)?.Cid);
+                if (cs == null) continue;
+                if (_macros?.TryApply(cs) == true) continue;   // a macro waiting for a flight takes it
+                if (_grid.TryGetValue("CFR", out var cv) && cv.Settings.Visible && cv is CfrView c) c.Add(cs);
+            }
             if (_macros?.WantsQfs == true)
             {
                 ReloadEdstCids();

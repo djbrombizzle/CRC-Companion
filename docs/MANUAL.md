@@ -230,7 +230,7 @@ Click a macro button with the left or middle button. What happens next depends o
 1. The macro button lights up and waits up to 60 seconds for one flight. The line under the RECORD toolbar says what it's waiting for.
 2. Pick the flight in either of these ways:
    - **Middle-click it in INBND, DEPT or IN SECTOR.** This needs nothing else running. While a macro is waiting, the middle-click goes to the macro instead of CFR.
-   - **QF it in CRC**: type `QF AAL123`, or type `QF ` and click the track. This needs vUSALink App or vUSALink-Lite, which reads CRC's QF readout and tells the companion which flight it was ([section 18](#18-working-with-the-vusalink-edst-app)). A middle-click on a data block with the MCA empty isn't always a QF: on another sector's flight, CRC forces the data block instead.
+   - **QF it in CRC**: type `QF AAL123`, or type `QF ` and click the track. With CRC started with the CRC bridge ([section 17](#17-the-crc-bridge-cids-straight-from-crc)), the bridge passes on CRC's QF readout; otherwise this needs vUSALink App or vUSALink-Lite, which reads the readout off CRC's screen ([section 18](#18-working-with-the-vusalink-edst-app)). A middle-click on a data block with the MCA empty isn't always a QF: on another sector's flight, CRC forces the data block instead.
 
    A one-command macro needs neither: CRC adds the flight ID itself when you click the track. A macro with several commands has to type the flight ID into every line, so the companion must learn the flight first.
 3. Each command is typed into CRC with the flight ID and Enter, one after another.
@@ -483,7 +483,7 @@ ERAM's Continuous Flight Plan Readout view (ERAM manual chapter 8). It keeps up 
 
 | To | Do this |
 |---|---|
-| Add from CRC | With CFR open, QF the aircraft in CRC: type `QF UAL123`, or type `QF ` and click the track. It appears in CFR within a few seconds. Needs vUSALink App or vUSALink-Lite running (see below). A middle-click on a data block with the MCA empty isn't always a QF: on another sector's flight, CRC forces the data block instead. |
+| Add from CRC | With CFR open, QF the aircraft in CRC: type `QF UAL123`, or type `QF ` and click the track. It appears in CFR within a second or two. Needs CRC started with the CRC bridge, or vUSALink App or vUSALink-Lite running (see below). A middle-click on a data block with the MCA empty isn't always a QF: on another sector's flight, CRC forces the data block instead. |
 | Add from a list | **Middle-click** the flight in INBND, DEPT or IN SECTOR. CFR opens if it's hidden. |
 | Add by typing | Left-click anywhere in the view. In the entry box type `QF R UAL123`, or just `UAL123`. Several at once work: `UAL123 DAL45`. A CRC CID works too (`QF R 151`) once vUSALink App or Lite has seen that aircraft's QF in CRC; otherwise it says `NO FP`. |
 | Remove one | Middle-click its FLID, then click **DELETE UAL123**. Or type `-UAL123` in the entry box. |
@@ -814,7 +814,7 @@ The CRC bridge gives the companion every flight's CRC CID (field D) straight fro
 **Good to know**
 - **Which CIDs:** every flight CRC has a flight plan for, normally the traffic around your facility. A flight CRC has no plan for still shows its callsign alone, unless the vUSALink app knows its CID.
 - **With ERAMv2:** ERAMv2 uses the same bridge. Whichever of the two starts CRC loads it, and both read it at once. A late start of the companion still gets every CID CRC already has.
-- **With the vUSALink app:** CRC's own CIDs come first; the app's (from QF readouts) fill in when the bridge isn't running. Adding a flight to CFR by QF in CRC still goes through the app ([section 18](#18-working-with-the-vusalink-edst-app)).
+- **With the vUSALink app:** CRC's own CIDs come first; the app's (from QF readouts) fill in when the bridge isn't running. With the bridge, a QF in CRC (typed, or a middle-click on a data block) adds the flight to an open CFR and goes to a waiting macro, without the app.
 - **When CRC closes:** the bridge goes with it, and its CIDs are dropped.
 - **Files:** the bridge DLL and its log (`crc-bridge.log`) are in `%LOCALAPPDATA%\CRCCompanion\bridge`. Older copies are removed when the companion starts.
 

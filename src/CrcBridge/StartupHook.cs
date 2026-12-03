@@ -40,8 +40,9 @@ namespace CrcBridge
         // CRC's Feedback Area ("fb"). 4: ERAM data block positions ("EramDataBlock": ldr, ll) and the command pipe
         // ("ERAMv2.CrcBridge.In": data block positions only).
         // 5: several readers at once (ERAMv2 and CRC Companion), each getting every line.
+        // 6: CRC's Response Area ("ra": QF readouts and other readouts, as CRC shows them).
         // ERAMv2 asks for a CRC restart when the running bridge is older than it expects.
-        public const int Protocol = 5;
+        public const int Protocol = 6;
         public const string InPipeName = PipeName + ".In";
         /// <summary>How many apps may read the bridge at the same time.</summary>
         private const int MaxReaders = 8;
@@ -198,6 +199,7 @@ namespace CrcBridge
                     _mcaThread = new Thread(McaLoop) { IsBackground = true, Name = "ERAMv2 bridge MCA" };
                     _mcaThread.Start();
                 }
+                HookResponseAreas(crc, mcas);
             }
             // CRC's ERAM input managers (one per ERAM display): data block positions from ERAMv2 go through them.
             if (crc.GetType("Vatsim.Nas.Crc.Ui.Displays.Eram.Input.IInputManager") is Type inType)
@@ -613,6 +615,68 @@ namespace CrcBridge
                     Enqueue(Json(w => { w.WriteString("k", "fb"); w.WriteBoolean("err", err); w.WriteString("txt", text); }));
                 }
                 wasConnected = true;
+            }
+        }
+
+        // ------------------------------------------------------------------ CRC's Response Area
+
+        /// <summary>The ERAM display event scopes whose Response Area the bridge listens to.</summary>
+        private static readonly HashSet<int> RaScopes = new HashSet<int>();
+        private static bool _raFailed;
+
+        /// <summary>
+        /// Listens to each ERAM display's Response Area: CRC publishes what it shows there (a QF readout after a QF or a
+        /// middle-click on a data block, and other readouts) as a ResponseAreaUpdateRequested event on its EventBus, in
+        /// that display's event scope. The bridge adds one more handler for that event and passes the text on as an
+        /// "ra" line, so CRC Companion can add a QF'd flight to its CFR list. Runs on CRC's UI thread (from attach).
+        /// </summary>
+        private static void HookResponseAreas(Assembly crc, List<object> mcas)
+        {
+            if (_raFailed) return;
+            try
+            {
+                var bus = crc.GetType("Vatsim.Nas.Crc.Events.EventBus");
+                var raType = crc.GetType("Vatsim.Nas.Crc.Events.ResponseAreaUpdateRequested");
+                var add = bus?.GetMethod("AddHandler", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic,
+                    new[] { typeof(int), typeof(Type), typeof(object), typeof(MethodInfo) });
+                if (add == null || raType?.GetProperty("Text") == null)
+                {
+                    _raFailed = true;
+                    Log("response area: INCOMPATIBLE (no EventBus.AddHandler / ResponseAreaUpdateRequested)");
+                    return;
+                }
+                var on = typeof(RaSink).GetMethod(nameof(RaSink.On))!;
+                foreach (var m in mcas)
+                {
+                    if (Get(m, "EventScope") is not int scope || !RaScopes.Add(scope)) continue;
+                    add.Invoke(null, new object[] { scope, raType, RaSink.Instance, on });
+                    Log("response area: listening on ERAM display scope " + scope);
+                }
+            }
+            catch (Exception e)
+            {
+                _raFailed = true;
+                Log("response area: " + (e.InnerException ?? e).Message);
+            }
+        }
+
+        /// <summary>CRC's EventBus calls On with each ResponseAreaUpdateRequested (on CRC's UI thread): queue it and return.</summary>
+        public sealed class RaSink
+        {
+            public static readonly RaSink Instance = new RaSink();
+            private int _logged;
+            public void On(object evt)
+            {
+                try
+                {
+                    if (Get(evt, "Text") is string text && text.Length > 0)
+                    {
+                        // The first few, so the log shows what CRC's readouts look like.
+                        if (_logged < 3) { _logged++; Log("response area: " + text.Replace("\r", "").Replace("\n", " | ")); }
+                        Enqueue(Json(w => { w.WriteString("k", "ra"); w.WriteString("txt", text); }));
+                    }
+                }
+                catch (Exception) { /* never disturb CRC */ }
             }
         }
 
