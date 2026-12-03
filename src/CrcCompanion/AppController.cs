@@ -93,11 +93,22 @@ namespace CrcCompanion
         }
 
         /// <summary>
-        /// The CRC CID (and owning sector) the vUSALink EDST app learned for a callsign from a QF readout, or null.
-        /// Reads %LOCALAPPDATA%\vUSALinkApp\cids.json when it changes (checked at most every 5 s).
+        /// The CRC CID (and owning sector) for a callsign, or null. CRC's own, through the CRC bridge, when it has it;
+        /// else what the vUSALink EDST app learned from a QF readout (%LOCALAPPDATA%\vUSALinkApp\cids.json, read when
+        /// it changes, checked at most every 5 s).
         /// </summary>
         public EdstCidBook.Entry? EdstCid(string callsign)
         {
+            if (_bridge.Cids.Find(callsign) is { } b)
+            {
+                string sector = b.Sector;
+                if (sector.Length == 0)
+                {
+                    if (DateTime.UtcNow - _edstCidsChecked > TimeSpan.FromSeconds(5)) ReloadEdstCids();
+                    sector = _edstCids.Find(callsign) is { } v && v.Cid == b.Cid ? v.Sector : "";
+                }
+                return new EdstCidBook.Entry { Cid = b.Cid, Callsign = b.Callsign, Sector = sector, Verified = true, At = b.At };
+            }
             if (DateTime.UtcNow - _edstCidsChecked > TimeSpan.FromSeconds(5)) ReloadEdstCids();
             return _edstCids.Find(callsign);
         }
@@ -137,8 +148,33 @@ namespace CrcCompanion
         /// <summary>The aircraft the vUSALink EDST app learned this CRC CID for, or null.</summary>
         public EdstCidBook.Entry? EdstCidByCid(string cid)
         {
+            if (_bridge.Cids.FindByCid(cid) is { } b)
+                return new EdstCidBook.Entry { Cid = b.Cid, Callsign = b.Callsign, Sector = b.Sector, Verified = true, At = b.At };
             if (DateTime.UtcNow - _edstCidsChecked > TimeSpan.FromSeconds(5)) ReloadEdstCids();
             return _edstCids.FindByCid(cid);
+        }
+
+        // ---------------- CRC bridge ----------------
+
+        /// <summary>CRC CIDs straight from CRC, when CRC was started with the bridge (by the companion or ERAMv2).</summary>
+        private readonly CrcBridgeClient _bridge = new CrcBridgeClient();
+
+        public string BridgeStatus => _bridge.StatusText;
+        public bool BridgeAutoStart => _settings.BridgeAutoStart;
+        public bool CrcRunning => CrcTyper.CrcRunning;
+
+        public void ToggleBridgeAutoStart()
+        {
+            _settings.BridgeAutoStart = !_settings.BridgeAutoStart;
+            _store.SaveSettings(_settings);
+        }
+
+        /// <summary>Starts CRC with the bridge (tray menu). Says why when it can't.</summary>
+        public void StartCrcWithBridge()
+        {
+            var why = CrcBridgeClient.LaunchCrc();
+            if (why != null)
+                MessageBox.Show(why, "CRC Companion", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         /// <summary>Re-reads the vUSALink app's cids.json if it changed. A half-written file is retried next time.</summary>
@@ -291,6 +327,10 @@ namespace CrcCompanion
             _live.FeedUpdated += OnLiveData;
 
             _tray = new TrayIcon(this);
+
+            // CRC bridge: read CRC's own CIDs whenever a CRC with the bridge is running; start one if asked to.
+            _bridge.Start();
+            if (_settings.BridgeAutoStart && !CrcTyper.CrcRunning) CrcBridgeClient.LaunchCrc();
 
             // CRC's own nav data (fixes for CRR, MRP LIST and HOLD LIST), loaded off the UI thread.
             System.Threading.Tasks.Task.Run(() =>
@@ -894,6 +934,7 @@ namespace CrcCompanion
         {
             _mcaWatcher?.Dispose();
             _mcaWatcher = null;
+            _bridge.Dispose();
             _clockTimer.Stop();
             _qfTimer.Stop();
             _saveTimer.Stop();

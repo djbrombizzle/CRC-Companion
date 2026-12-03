@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    CrcBridge: a .NET startup hook ERAMv2 loads into CRC (DOTNET_STARTUP_HOOKS, set only on the CRC process ERAMv2
+    starts). It listens to the live data CRC already receives and passes a copy to ERAMv2 over a local named pipe.
+    Nothing in CRC's folder changes. The one thing it hands CRC is a data block position ERAMv2 asks for, which CRC
+    sends on to vNAS itself, as if typed. It binds to CRC by reflection only, so it
+    builds without CRC installed (CI). ERAMv2 embeds the DLL and extracts it beside its settings.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>CrcBridge</AssemblyName>
+    <RootNamespace>CrcBridge</RootNamespace>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

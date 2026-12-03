@@ -131,6 +131,11 @@ namespace CrcCompanion.Core
         /// on it. Off by default; it watches keys typed into CRC while on.
         /// </summary>
         public bool MacroTypedFlid { get; set; }
+        /// <summary>
+        /// Start CRC with the CRC bridge when the companion starts and CRC isn't running (CRC CIDs without a QF).
+        /// Off by default.
+        /// </summary>
+        public bool BridgeAutoStart { get; set; }
     }
 
     public static class WeatherSources

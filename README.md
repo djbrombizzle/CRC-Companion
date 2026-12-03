@@ -99,6 +99,10 @@ In ERAM the UA carries GI messages from other positions and UTMs from the automa
 
 The vUSAlink hub is polled every 10 s, only while the UA view (or a CPDLC view) is open. For TMU the companion listens on vatflow-hub's WebSocket, which sends the whole Airport TMU state on connect and after every change; it never sends anything (only signed-in TMU editors can change it) and connects only while the UA view is open. `CRCCOMPANION_VATFLOW_HUB_URL` points it at another vatflow-hub. If a source isn't answering, its state shows in yellow at the top of the text area (`HUB DOWN`, `VATFLOW TMU DOWN`, `VATFLOW DOWN`). GI notes come from the hub's view-only monitor (the request asks for them with a GI cursor); a hub without that support shows `NO GI FROM HUB`.
 
+## CRC bridge: CIDs straight from CRC
+
+Tray menu → **Start CRC with the bridge** (CRC closed), or tick **Start CRC with the bridge when the companion starts**. The bridge (`CrcBridge.dll`, built in; shared with ERAMv2) loads into that one CRC process through a .NET startup hook and passes every flight plan's callsign and CRC CID to the companion over a local named pipe, so CFR and the CPDLC views show CIDs without a QF. It only reads; CRC's folder isn't touched. Several apps (the companion and ERAMv2) can read it at once, and a late reader gets every plan CRC already has. The vUSALink app's CIDs fill in when the bridge isn't running. See [the manual](docs/MANUAL.md#17-the-crc-bridge-cids-straight-from-crc).
+
 ## CIDs from the vUSALink EDST app
 
 [vUSALink App and vUSALink-Lite](https://github.com/djbrombizzle/vUSALink-App) learn CRC CIDs by reading CRC's QF readouts (`151 SKW5646(32) E75L/L`) and save them to `%LOCALAPPDATA%\vUSALinkApp\cids.json`. The companion reads that file (read-only, when it changes) and shows the CID and owning sector in CFR's FLID and in the CID column of CPDLC HIST and MSGOUT. The app drops a pair when the pilot reconnects or leaves VATSIM, so the companion never shows a stale CID for long. Without the app, these stay blank as before.

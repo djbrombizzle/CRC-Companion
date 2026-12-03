@@ -15,4 +15,18 @@
     <Product>CRC Companion</Product>
     <Description>External, movable ERAM views for VATSIM CRC</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <!--
+      The CRC bridge (src/CrcBridge, shared with ERAMv2): built first as a plain net8.0 library, whatever the companion
+      is published as, then embedded. Services/CrcBridgeClient.cs writes it beside the companion's files and starts CRC
+      with it. The DLL comes from the project's own output, so `-o` / publish layouts don't matter.
+    -->
+    <ProjectReference Include="..\CrcBridge\CrcBridge.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="CrcBridgeDll"
+                      UndefineProperties="RuntimeIdentifier;SelfContained;PublishSingleFile;IncludeNativeLibrariesForSelfExtract;EnableCompressionInSingleFile;PublishReadyToRun;OutputPath;_CommandLineDefinedOutputPath" />
+  </ItemGroup>
+  <Target Name="EmbedCrcBridge" AfterTargets="ResolveProjectReferences" BeforeTargets="PrepareResources">
+    <ItemGroup>
+      <EmbeddedResource Include="@(CrcBridgeDll)" LogicalName="CrcBridge.dll" WithCulture="false" Type="Non-Resx" />
+    </ItemGroup>
+  </Target>
 </Project>

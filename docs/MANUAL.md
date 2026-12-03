@@ -22,10 +22,11 @@ This manual covers every view and menu. For a short overview, see the [README](.
 14. [MRP LIST: Meter Reference Point](#14-mrp-list-meter-reference-point)
 15. [CPDLC views](#15-cpdlc-views)
 16. [The other grid views](#16-the-other-grid-views)
-17. [Working with the vUSALink EDST app](#17-working-with-the-vusalink-edst-app)
-18. [Data sources and privacy](#18-data-sources-and-privacy)
-19. [Troubleshooting](#19-troubleshooting)
-20. [Reference](#20-reference)
+17. [The CRC bridge: CIDs straight from CRC](#17-the-crc-bridge-cids-straight-from-crc)
+18. [Working with the vUSALink EDST app](#18-working-with-the-vusalink-edst-app)
+19. [Data sources and privacy](#19-data-sources-and-privacy)
+20. [Troubleshooting](#20-troubleshooting)
+21. [Reference](#21-reference)
 
 ---
 
@@ -131,6 +132,9 @@ Right-click the companion's tray icon (near the clock):
 | **Set VATSIM CID...** | Your VATSIM CID, used to find your controller position in the VATSIM data. |
 | **Switch profile when I log on** | When you log on as a controller, switch to the profile named after your facility (for example `ZDC`). |
 | **Macros: use FLID typed in CRC** | Off by default. A flight ID typed into CRC's MCA before you click a macro runs the macro on it ([section 6](#6-record-macros)). |
+| *CRC bridge: STATUS* | Whether CRC's own CIDs are coming in ([section 17](#17-the-crc-bridge-cids-straight-from-crc)). |
+| **Start CRC with the bridge** | Starts CRC with the CRC bridge, for CIDs without a QF. Only while CRC is closed. |
+| **Start CRC with the bridge when the companion starts** | Off by default. Starts CRC with the bridge whenever the companion starts and CRC isn't running. |
 | *(profile list)* | Click a profile to switch to it. |
 | **New profile...** / **Duplicate current...** / **Rename current...** / **Delete current** | Manage profiles. |
 | **Size** | An extra scale on top of Windows display scaling (75% to 250%), so the views can match CRC's size exactly. Saved with the profile. |
@@ -226,7 +230,7 @@ Click a macro button with the left or middle button. What happens next depends o
 1. The macro button lights up and waits up to 60 seconds for one flight. The line under the RECORD toolbar says what it's waiting for.
 2. Pick the flight in either of these ways:
    - **Middle-click it in INBND, DEPT or IN SECTOR.** This needs nothing else running. While a macro is waiting, the middle-click goes to the macro instead of CFR.
-   - **QF it in CRC**: type `QF AAL123`, or type `QF ` and click the track. This needs vUSALink App or vUSALink-Lite, which reads CRC's QF readout and tells the companion which flight it was ([section 17](#17-working-with-the-vusalink-edst-app)). A middle-click on a data block with the MCA empty isn't always a QF: on another sector's flight, CRC forces the data block instead.
+   - **QF it in CRC**: type `QF AAL123`, or type `QF ` and click the track. This needs vUSALink App or vUSALink-Lite, which reads CRC's QF readout and tells the companion which flight it was ([section 18](#18-working-with-the-vusalink-edst-app)). A middle-click on a data block with the MCA empty isn't always a QF: on another sector's flight, CRC forces the data block instead.
 
    A one-command macro needs neither: CRC adds the flight ID itself when you click the track. A macro with several commands has to type the flight ID into every line, so the companion must learn the flight first.
 3. Each command is typed into CRC with the flight ID and Enter, one after another.
@@ -505,7 +509,7 @@ ERAM's Continuous Flight Plan Readout view (ERAM manual chapter 8). It keeps up 
 
 | Column | Shows |
 |---|---|
-| **FLID** | `CID ACID(sector)`. The CID and owning sector come from the vUSALink EDST app ([section 17](#17-working-with-the-vusalink-edst-app)); without it, just the callsign. A coral **A** in front means the flight isn't ADS-B equipped: its ICAO equipment lists no ADS-B code (B1, B2, U1, U2, V1, V2). |
+| **FLID** | `CID ACID(sector)`. The CID and owning sector come from the vUSALink EDST app ([section 18](#18-working-with-the-vusalink-edst-app)); without it, just the callsign. A coral **A** in front means the flight isn't ADS-B equipped: its ICAO equipment lists no ADS-B code (B1, B2, U1, U2, V1, V2). |
 | **TYP** | Type and equipment suffix, `B738/L`. |
 | **BCN** | Assigned beacon code. |
 | **SPD** | Filed cruise speed (TAS). |
@@ -700,7 +704,7 @@ Shows whether the hub link is up, and lists the aircraft logged on to CPDLC in y
 
 - **Matching replies:** the hub's feed has no message reference numbers, so a reply is matched to the oldest unanswered uplink to that aircraft.
 - **How much is kept:** the hub keeps its last 60 messages per ARTCC, and the companion keeps up to 500 while it runs.
-- **CID column:** filled when the vUSALink EDST app has learned the aircraft's CID ([section 17](#17-working-with-the-vusalink-edst-app)).
+- **CID column:** filled when the vUSALink EDST app has learned the aircraft's CID ([section 18](#18-working-with-the-vusalink-edst-app)).
 
 ---
 
@@ -787,7 +791,36 @@ Fix names and fix-radial-distance entries (`BOS090010`) are resolved from CRC's 
 
 ---
 
-## 17. Working with the vUSALink EDST app
+## 17. The CRC bridge: CIDs straight from CRC
+
+The CRC bridge gives the companion every flight's CRC CID (field D) straight from CRC, with no QF and no vUSALink app. CFR's FLIDs (`990 UAL1183(31)`), `QF R 151` in CFR and the CPDLC CID columns then work for every flight CRC has a flight plan for, as soon as CRC has it.
+
+**How it works.** The bridge is a small add-on (`CrcBridge.dll`, built into the companion) that loads into CRC as CRC starts, and only into a CRC the companion (or ERAMv2) starts. It listens to the flight plans CRC already receives from vNAS and passes each callsign and CID to the companion over a private connection on your PC. ERAM tracks add the owning sector. The companion only reads: it sends nothing into CRC through the bridge. Nothing in CRC's folder changes, and a CRC started from its own shortcut is the plain CRC.
+
+**Using it**
+1. With CRC closed, right-click the tray icon and choose **Start CRC with the bridge**. Or tick **Start CRC with the bridge when the companion starts**, and the companion starts CRC for you whenever it starts and CRC isn't running.
+2. Use CRC as usual: open your profile, connect, open your ERAM display.
+3. The tray menu's **CRC bridge:** line shows how it's doing:
+
+| Status | Meaning |
+|---|---|
+| `LIVE` | CIDs are coming from CRC. |
+| `WAITING FOR A CRC PROFILE` | CRC is starting, or no profile is open yet. |
+| `CRC STARTED WITHOUT THE BRIDGE` | CRC was started from its own shortcut. Close CRC and use **Start CRC with the bridge**. |
+| `CRC NOT RUNNING` | Start CRC with the bridge. |
+| `IN USE BY ERAMV2 (OLDER BRIDGE)` | ERAMv2 started CRC with a bridge that serves one app at a time. Update ERAMv2, or let the companion start CRC. |
+| `INCOMPATIBLE WITH THIS CRC` | A CRC update changed what the bridge reads. The companion goes on with the vUSALink app's CIDs. |
+
+**Good to know**
+- **Which CIDs:** every flight CRC has a flight plan for, normally the traffic around your facility. A flight CRC has no plan for still shows its callsign alone, unless the vUSALink app knows its CID.
+- **With ERAMv2:** ERAMv2 uses the same bridge. Whichever of the two starts CRC loads it, and both read it at once. A late start of the companion still gets every CID CRC already has.
+- **With the vUSALink app:** CRC's own CIDs come first; the app's (from QF readouts) fill in when the bridge isn't running. Adding a flight to CFR by QF in CRC still goes through the app ([section 18](#18-working-with-the-vusalink-edst-app)).
+- **When CRC closes:** the bridge goes with it, and its CIDs are dropped.
+- **Files:** the bridge DLL and its log (`crc-bridge.log`) are in `%LOCALAPPDATA%\CRCCompanion\bridge`. Older copies are removed when the companion starts.
+
+---
+
+## 18. Working with the vUSALink EDST app
 
 [vUSALink App and vUSALink-Lite](https://github.com/djbrombizzle/vUSALink-App) connect the vUSAlink EDST to CRC. Two of their features also feed the companion.
 
@@ -819,7 +852,7 @@ Notes sent with the EDST's **GI** button appear in the companion's UA view ([sec
 
 ---
 
-## 18. Data sources and privacy
+## 19. Data sources and privacy
 
 | Data | Source | When it's read |
 |---|---|---|
@@ -832,11 +865,13 @@ Notes sent with the EDST's **GI** button appear in the companion's UA view ([sec
 | Airport TMU (ground stops, restrictions, rates) | vatflow-hub (WebSocket) | Live, only while the UA view is open |
 | FCA programs | VATFLOW's FCA store | Every 20 s, only while MRP or UA is open |
 | MRP route data | vatflow.io | Weekly, cached |
-| CRC CIDs, QFs for CFR and macros | vUSALink app's `cids.json` on your PC | Every second while CFR is open or a macro is waiting, else when needed |
+| CRC CIDs | CRC itself, through the CRC bridge, when CRC was started with it | As CRC receives each flight plan |
+| CRC CIDs (when the bridge isn't running), QFs for CFR and macros | vUSALink app's `cids.json` on your PC | Every second while CFR is open or a macro is waiting, else when needed |
 
 **What the companion sends, and what it doesn't:**
 - **It never sends anything back.** It doesn't send CPDLC messages, change TMU state, change FCAs, or write to the vUSALink app's files.
 - **Macros and COMMAND MENUS type into CRC only.** They type into CRC's MCA on your PC. Nothing goes over the network.
+- **The CRC bridge only reads, and stays on your PC.** It passes the flight plans CRC already receives to the companion over a local connection that only programs on your PC can open. It sends nothing to vNAS or the network, and nothing into CRC.
 - **Keys typed into CRC are watched only if you turn on "Macros: use FLID typed in CRC".** Then the companion follows the keys you type while CRC's ERAM window is in front, to know the current MCA line. It ignores other programs, and it doesn't save or send anything.
 - **DRAW stays on your screen.** Annotations are drawn by the companion over CRC; CRC and other controllers don't see them.
 - **Your CID stays on your PC.** It's only used to find you in the public VATSIM data.
@@ -844,7 +879,7 @@ Notes sent with the EDST's **GI** button appear in the companion's UA view ([sec
 
 ---
 
-## 19. Troubleshooting
+## 20. Troubleshooting
 
 | Problem | What to check |
 |---|---|
@@ -857,7 +892,8 @@ Notes sent with the EDST's **GI** button appear in the companion's UA view ([sec
 | UA says `VATFLOW TMU DOWN` | vatflow-hub isn't answering. The companion reconnects on its own. |
 | MRP says `LOADING VATFLOW` for a long time | The first open downloads about 5 MB of route data. Check your internet connection. |
 | MRP is empty | Your ARTCC has no FCA enabled in VATFLOW. Turn off M → **ACTIVE** to see disabled ones. |
-| CFR or CPDLC CIDs are blank | Run the vUSALink app and QF the aircraft in CRC ([section 17](#17-working-with-the-vusalink-edst-app)). |
+| CFR or CPDLC CIDs are blank | Start CRC with the bridge (tray menu, [section 17](#17-the-crc-bridge-cids-straight-from-crc)), or run the vUSALink app and QF the aircraft in CRC ([section 18](#18-working-with-the-vusalink-edst-app)). |
+| The tray says `CRC STARTED WITHOUT THE BRIDGE` | CRC was started from its own shortcut. Close CRC, then use tray menu → **Start CRC with the bridge**. |
 | A macro or COMMAND MENUS says `NOT TYPED` | CRC isn't running, has no ERAM window open, or wouldn't come to the front. If CRC runs as administrator, run the companion as administrator too. |
 | Clicks don't reach CRC | A DRAW button (rectangle, circle, line, A) is active, or you're moving an annotation: anchor it or press Esc. With the DRAW toolbar open, a click right on an annotation's line or text stays with the companion; close DRAW. |
 | Annotations no longer line up with the map | DRAW anchors to the display, not the map, so annotations don't follow CRC's pans and zooms ([section 8](#8-draw-annotations)). Move them by their D handle. |
@@ -866,7 +902,7 @@ Notes sent with the EDST's **GI** button appear in the companion's UA view ([sec
 
 ---
 
-## 20. Reference
+## 21. Reference
 
 ### Number ranges
 
@@ -896,6 +932,7 @@ Notes sent with the EDST's **GI** button appear in the companion's UA view ([sec
 | `%APPDATA%\CRCCompanion\error.log` | Error log |
 | `%LOCALAPPDATA%\CRC\NavData.dat` | CRC's navigation data (read only) |
 | `%LOCALAPPDATA%\vUSALinkApp\cids.json` | CIDs learned by the vUSALink app (read only) |
+| `%LOCALAPPDATA%\CRCCompanion\bridge\` | The CRC bridge DLL and its log |
 
 ### Settings for testing
 

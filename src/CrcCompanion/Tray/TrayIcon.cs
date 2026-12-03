@@ -18,6 +18,12 @@ namespace CrcCompanion.Tray
         void SetCid();
         void ToggleAutoSwitch();
         void ToggleMacroTypedFlid();
+        /// <summary>The CRC bridge, in a few words: LIVE, CRC NOT RUNNING, CRC STARTED WITHOUT THE BRIDGE...</summary>
+        string BridgeStatus { get; }
+        bool BridgeAutoStart { get; }
+        bool CrcRunning { get; }
+        void StartCrcWithBridge();
+        void ToggleBridgeAutoStart();
         void SwitchProfile(string name);
         void NewProfile();
         void DuplicateProfile();
@@ -72,6 +78,15 @@ namespace CrcCompanion.Tray
             var typed = new WinForms.ToolStripMenuItem("Macros: use FLID typed in CRC") { Checked = _host.MacroTypedFlid };
             typed.Click += (_, _) => _host.ToggleMacroTypedFlid();
             _menu.Items.Add(typed);
+            _menu.Items.Add(new WinForms.ToolStripSeparator());
+
+            // CRC bridge: CRC's own CIDs, without a QF.
+            _menu.Items.Add(new WinForms.ToolStripMenuItem("CRC bridge: " + _host.BridgeStatus) { Enabled = false });
+            var start = Add("Start CRC with the bridge", _host.StartCrcWithBridge);
+            start.Enabled = !_host.CrcRunning;
+            var bridgeAuto = new WinForms.ToolStripMenuItem("Start CRC with the bridge when the companion starts") { Checked = _host.BridgeAutoStart };
+            bridgeAuto.Click += (_, _) => _host.ToggleBridgeAutoStart();
+            _menu.Items.Add(bridgeAuto);
             _menu.Items.Add(new WinForms.ToolStripSeparator());
 
             foreach (var name in _host.Profiles())
