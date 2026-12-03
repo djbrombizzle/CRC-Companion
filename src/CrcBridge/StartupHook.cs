@@ -646,9 +646,38 @@ namespace CrcBridge
                     return;
                 }
                 var on = typeof(RaSink).GetMethod(nameof(RaSink.On))!;
+                // Where CRC's own Response Area views listen: every scope in EventBus.mHandlers with a handler for the event
+                // (other than ours).
+                var scopes = new List<int>();
+                if (bus!.GetField("mHandlers", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)?.GetValue(null)
+                    is System.Collections.IDictionary byScope)
+                {
+                    var lockObj = bus.GetField("mLock", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)?.GetValue(null) ?? byScope;
+                    lock (lockObj)
+                        foreach (System.Collections.DictionaryEntry e in byScope)
+                            if (e.Key is int s && e.Value is System.Collections.IDictionary byType && byType.Contains(raType)
+                                && byType[raType] is System.Collections.IEnumerable hs
+                                && hs.Cast<object>().Any(h => !ReferenceEquals(Get(h, "Subscriber"), RaSink.Instance)))
+                                scopes.Add(s);
+                }
+                foreach (var s in scopes)
+                    if (RaScopes.Add(s))
+                    {
+                        add.Invoke(null, new object[] { s, raType, RaSink.Instance, on });
+                        Log("response area: listening on CRC's response area scope " + s);
+                    }
                 foreach (var m in mcas)
                 {
-                    if (Get(m, "EventScope") is not int scope || !RaScopes.Add(scope)) continue;
+                    // McaManager.EventScope is private; its display context's is public.
+                    const BindingFlags any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+                    var scopeObj = m.GetType().GetProperty("EventScope", any)?.GetValue(m)
+                        ?? (m.GetType().GetField("mDisplayContext", any)?.GetValue(m) is object ctx ? Get(ctx, "EventScope") : null);
+                    if (scopeObj is not int scope)
+                    {
+                        if (RaScopes.Add(int.MinValue)) Log("response area: INCOMPATIBLE (no EventScope on " + m.GetType().FullName + ")");
+                        continue;
+                    }
+                    if (!RaScopes.Add(scope)) continue;
                     add.Invoke(null, new object[] { scope, raType, RaSink.Instance, on });
                     Log("response area: listening on ERAM display scope " + scope);
                 }
