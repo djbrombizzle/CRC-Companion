@@ -86,16 +86,16 @@ internal static class BridgeTests
         cids.Clear();
         eq("cids: cleared when CRC goes", null, cids.Find("AAL500"));
 
-        // QF readouts from CRC's Response Area (bridge protocol 6): the flight is the first known word of the first line.
-        Func<string, bool> known = w => w == "UAL1183" || w == "N123AB";
-        eq("readout: QF readout", "UAL1183", BridgeCids.ReadoutCallsign("1534 UAL1183 990 B738/L 0423 450\nKIAD./.CSN..JAX\nJAX", known));
-        eq("readout: lower case and CRLF", "N123AB", BridgeCids.ReadoutCallsign("\r\n 0812 n123ab 4A2 C172/G\r\nKJYO..", known));
-        eq("readout: unknown flight", null, BridgeCids.ReadoutCallsign("1534 DAL9 123 B738/L", known));
-        eq("readout: flight only on a later line", null, BridgeCids.ReadoutCallsign("ALTIMETER KIAD 2992\nUAL1183", known));
+        // QF readouts from CRC's Response Area (bridge protocol 6), as CRC 2.18.3 shows them.
+        Func<string, bool> known = w => w == "UAL1183" || w == "N123AB" || w == "DAL1600";
+        Func<string, string?> cidOf = w => w == "UAL1183" ? "990" : w == "DAL1600" ? "643" : null;
+        const string real = "2104\n643 DAL1600(30) B738/L 2642 459 350 KCVG.SILKS6.TRFWA..WINNA..NOTWO..LUCKK..HONID.Q81.NICKI..PLYER.TYNEE4.KRSW TCAS";
+        eq("readout: CRC's QF readout", "DAL1600", BridgeCids.ReadoutCallsign(real, known, cidOf));
+        eq("readout: CRC's QF readout, no CIDs known", "DAL1600", BridgeCids.ReadoutCallsign(real, known));
+        eq("readout: no owning sector", "N123AB", BridgeCids.ReadoutCallsign("0812\r\n4A2 n123ab C172/G 1200 110 050 KJYO..", known));
+        eq("readout: unknown flight", null, BridgeCids.ReadoutCallsign("2104\n123 DAL9(30) B738/L", known));
         eq("readout: empty", null, BridgeCids.ReadoutCallsign("", known));
-        Func<string, string?> cidOf = w => w == "UAL1183" ? "990" : null;
-        eq("readout: later line with its CID", "UAL1183", BridgeCids.ReadoutCallsign("FLIGHT PLAN\n990 UAL1183 B738/L", known, cidOf));
-        eq("readout: later line without its CID", null, BridgeCids.ReadoutCallsign("FLIGHT PLAN\n123 UAL1183 B738/L", known, cidOf));
+        eq("readout: the flight with its CID comes first", "UAL1183", BridgeCids.ReadoutCallsign("N123AB\n990 UAL1183 B738/L", known, cidOf));
         var ra = BridgeReport.Parse("{\"t\":1,\"k\":\"ra\",\"txt\":\"1534 UAL1183 990\"}")!;
         eq("readout: bridge line text", "1534 UAL1183 990", ra.Text);
     }

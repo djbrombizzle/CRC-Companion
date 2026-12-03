@@ -27,23 +27,23 @@ namespace CrcCompanion.Core
         public int Count { get { lock (_sync) return _byCallsign.Count; } }
 
         /// <summary>
-        /// The flight a readout from CRC's Response Area is about (a QF readout: "1534 UAL1183 990 B738/L ..."): the first
-        /// word of its first line that's a flight CRC or VATSIM knows, or null (other readouts, errors).
+        /// The flight a readout from CRC's Response Area is about, or null (other readouts, errors). CRC's QF readout is
+        /// the time on one line, then CID, callsign with the owning sector, type, code, speed, altitude, route:
+        /// "2104\n643 DAL1600(30) B738/L 2642 459 350 KCVG.SILKS6..." A flight whose CID is in the readout too comes
+        /// first; else the first word that's a flight CRC or VATSIM knows.
         /// </summary>
         public static string? ReadoutCallsign(string text, Func<string, bool> isFlight, Func<string, string?>? cidOf = null)
         {
-            static string[] Words(string s) => s.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+            var words = text.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(w => w.Trim().ToUpperInvariant()).ToArray();
+            // "DAL1600(30)": the callsign without the owning sector.
+            static string Bare(string w) { int p = w.IndexOf('('); return p > 0 ? w.Substring(0, p) : w; }
             static bool Shape(string w) => w.Length >= 2 && w.Length <= 10 && char.IsLetter(w[0]) && w.All(char.IsLetterOrDigit);
-            var first = text.Split('\n').FirstOrDefault(l => l.Trim().Length > 0) ?? "";
-            foreach (var w in Words(first))
-                if (Shape(w) && isFlight(w)) return w;
-            // Elsewhere in the readout: only a flight whose CRC CID is in it too, so a fix or remark can't pass for one.
-            if (cidOf == null) return null;
-            var all = Words(text);
-            foreach (var w in all)
-                if (Shape(w) && isFlight(w) && cidOf(w) is { Length: 3 } cid && all.Contains(cid)) return w;
-            return null;
+            var flights = words.Select(Bare).Where(w => Shape(w) && isFlight(w)).ToList();
+            if (cidOf != null)
+                foreach (var w in flights)
+                    if (cidOf(w) is { Length: 3 } cid && words.Contains(cid)) return w;
+            return flights.FirstOrDefault();
         }
 
         /// <summary>Takes a bridge line: flight plans set CIDs, ERAM tracks set the owning sector. True if anything changed.</summary>
