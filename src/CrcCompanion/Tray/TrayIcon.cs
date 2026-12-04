@@ -51,12 +51,24 @@ namespace CrcCompanion.Tray
             _menu.Opening += (_, _) => Rebuild();
             _icon = new WinForms.NotifyIcon
             {
-                Icon = System.Drawing.SystemIcons.Application,
+                Icon = AppIcon(),
                 ContextMenuStrip = _menu,
                 Visible = true,
             };
             UpdateText();
             Rebuild();
+        }
+
+        /// <summary>The CRCC icon (crcc.ico, built in) at the tray's size, else Windows' generic one.</summary>
+        private static System.Drawing.Icon AppIcon()
+        {
+            try
+            {
+                using var s = typeof(TrayIcon).Assembly.GetManifestResourceStream("crcc.ico");
+                if (s != null) return new System.Drawing.Icon(s, WinForms.SystemInformation.SmallIconSize);
+            }
+            catch (Exception) { }
+            return System.Drawing.SystemIcons.Application;
         }
 
         public void UpdateText()
