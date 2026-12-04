@@ -98,6 +98,28 @@ internal static class BridgeTests
         eq("readout: unknown flight", null, BridgeCids.ReadoutCallsign("2104\n123 DAL9(30) B738/L", known));
         eq("readout: empty", null, BridgeCids.ReadoutCallsign("", known));
         eq("readout: the flight with its CID comes first", "UAL1183", BridgeCids.ReadoutCallsign("N123AB\n990 UAL1183 B738/L", known, cidOf));
+        // CIDs handed to the vUSALink app (eramv2-cids.json): the bridge's pairs, plus ERAMv2's for other flights.
+        var now = new DateTime(2026, 12, 4, 12, 0, 0, DateTimeKind.Utc);
+        var share = new BridgeCids();
+        share.Apply(BridgeReport.Parse("{\"t\":1,\"k\":\"EramTrack\",\"ac\":\"DAL1600\",\"osec\":\"30\"}")!, now.AddMinutes(-5));
+        share.Apply(BridgeReport.Parse("{\"t\":1,\"k\":\"FlightPlan\",\"ac\":\"DAL1600\",\"cid\":\"643\"}")!, now.AddMinutes(-5));
+        int v0 = share.Version;
+        share.Apply(BridgeReport.Parse("{\"t\":1,\"k\":\"FlightPlan\",\"ac\":\"APK647\",\"cid\":\"603\"}")!, now);
+        check("share: a new CID changes the version", share.Version != v0, "");
+        const string eramv2 = "[{\"cid\":\"151\",\"callsign\":\"SKW5646\",\"sector\":\"32\",\"at\":\"2026-12-04T11:00:00.0000000Z\"},"
+            + "{\"cid\":\"643\",\"callsign\":\"UAL9\",\"sector\":\"\",\"at\":\"2026-12-04T11:00:00.0000000Z\"},"
+            + "{\"cid\":\"777\",\"callsign\":\"AAL1\",\"sector\":\"\",\"at\":\"2026-12-03T20:00:00.0000000Z\"}]";
+        var merged = System.Text.Json.JsonDocument.Parse(SharedCidFile.Merge(eramv2, share.All(), now)).RootElement;
+        string Pair(System.Text.Json.JsonElement e) => e.GetProperty("cid").GetString() + "=" + e.GetProperty("callsign").GetString() + "(" + e.GetProperty("sector").GetString() + ")";
+        var pairs = new System.Collections.Generic.List<string>();
+        foreach (var e in merged.EnumerateArray()) pairs.Add(Pair(e));
+        eq("share: bridge pairs, then ERAMv2's other flights", "603=APK647() 643=DAL1600(30) 151=SKW5646(32)", string.Join(" ", pairs));
+        eq("share: the bridge's time is kept", now.AddMinutes(-5),
+            DateTime.Parse(merged[1].GetProperty("at").GetString()!, null, System.Globalization.DateTimeStyles.RoundtripKind).ToUniversalTime());
+        eq("share: empty file", 2, System.Text.Json.JsonDocument.Parse(SharedCidFile.Merge(null, share.All(), now)).RootElement.GetArrayLength());
+        eq("share: junk file", 2, System.Text.Json.JsonDocument.Parse(SharedCidFile.Merge("{oops", share.All(), now)).RootElement.GetArrayLength());
+        eq("share: nothing from the bridge keeps ERAMv2's", 2, System.Text.Json.JsonDocument.Parse(SharedCidFile.Merge(eramv2, new BridgeCids().All(), now)).RootElement.GetArrayLength());
+
         var ra = BridgeReport.Parse("{\"t\":1,\"k\":\"ra\",\"txt\":\"1534 UAL1183 990\"}")!;
         eq("readout: bridge line text", "1534 UAL1183 990", ra.Text);
     }

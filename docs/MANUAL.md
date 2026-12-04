@@ -815,6 +815,7 @@ The CRC bridge gives the companion every flight's CRC CID (field D) straight fro
 - **Which CIDs:** every flight CRC has a flight plan for, normally the traffic around your facility. A flight CRC has no plan for still shows its callsign alone, unless the vUSALink app knows its CID.
 - **With ERAMv2:** ERAMv2 uses the same bridge. Whichever of the two starts CRC loads it, and both read it at once. A late start of the companion still gets every CID CRC already has.
 - **With the vUSALink app:** CRC's own CIDs come first; the app's (from QF readouts) fill in when the bridge isn't running. With the bridge, a QF in CRC (typed, or a middle-click on a data block) adds the flight to an open CFR and goes to a waiting macro, without the app.
+- **CIDs for `/U` uplinks:** the companion hands the bridge's CIDs to the vUSALink app, so a `/U` command typed in CRC can use a CID (`QZ 240 151 /U`) without a QF first. It writes them to `%LOCALAPPDATA%\vUSALinkApp\eramv2-cids.json`, the file the app already imports ERAMv2's CIDs from, within a few seconds of CRC receiving each flight plan. The app checks each one against VATSIM, so a pilot who isn't connected yet is picked up once they are. ERAMv2's CIDs in that file are kept. Nothing is written if the vUSALink app isn't installed.
 - **When CRC closes:** the bridge goes with it, and its CIDs are dropped.
 - **Files:** the bridge DLL and its log (`crc-bridge.log`) are in `%LOCALAPPDATA%\CRCCompanion\bridge`. Older copies are removed when the companion starts.
 
@@ -869,7 +870,7 @@ Notes sent with the EDST's **GI** button appear in the companion's UA view ([sec
 | CRC CIDs (when the bridge isn't running), QFs for CFR and macros | vUSALink app's `cids.json` on your PC | Every second while CFR is open or a macro is waiting, else when needed |
 
 **What the companion sends, and what it doesn't:**
-- **It never sends anything back.** It doesn't send CPDLC messages, change TMU state, change FCAs, or write to the vUSALink app's files.
+- **It never sends anything back.** It doesn't send CPDLC messages, change TMU state or change FCAs. The only vUSALink app file it writes is `eramv2-cids.json`, the CRC CIDs from the bridge ([section 17](#17-the-crc-bridge-cids-straight-from-crc)); it never writes the app's own `cids.json` or settings.
 - **Macros and COMMAND MENUS type into CRC only.** They type into CRC's MCA on your PC. Nothing goes over the network.
 - **The CRC bridge only reads, and stays on your PC.** It passes the flight plans CRC already receives to the companion over a local connection that only programs on your PC can open. It sends nothing to vNAS or the network, and nothing into CRC.
 - **Keys typed into CRC are watched only if you turn on "Macros: use FLID typed in CRC".** Then the companion follows the keys you type while CRC's ERAM window is in front, to know the current MCA line. It ignores other programs, and it doesn't save or send anything.

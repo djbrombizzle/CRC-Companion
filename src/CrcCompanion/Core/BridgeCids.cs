@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 
 namespace CrcCompanion.Core
 {
@@ -25,6 +26,13 @@ namespace CrcCompanion.Core
         private readonly Dictionary<string, string> _sectors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         public int Count { get { lock (_sync) return _byCallsign.Count; } }
+
+        private int _version;
+        /// <summary>Goes up whenever a CID or sector changes, or the list is cleared.</summary>
+        public int Version => Volatile.Read(ref _version);
+
+        /// <summary>Every flight with a CID, as it is now.</summary>
+        public List<Entry> All() { lock (_sync) return _byCallsign.Values.ToList(); }
 
         /// <summary>
         /// The flight a readout from CRC's Response Area is about, or null (other readouts, errors). CRC's QF readout is
@@ -63,6 +71,7 @@ namespace CrcCompanion.Core
                                  .Select(kv => kv.Key).ToList())
                         _byCallsign.Remove(k);
                     _byCallsign[cs] = new Entry { Callsign = cs, Cid = cid, Sector = _sectors.TryGetValue(cs, out var s) ? s : "", At = nowUtc };
+                    _version++;
                     return true;
                 }
                 if (r.Kind == "EramTrack")
@@ -71,7 +80,10 @@ namespace CrcCompanion.Core
                     if (_sectors.TryGetValue(cs, out var was) && was == sec) return false;
                     if (sec.Length == 0) _sectors.Remove(cs); else _sectors[cs] = sec;
                     if (_byCallsign.TryGetValue(cs, out var e))
+                    {
                         _byCallsign[cs] = new Entry { Callsign = e.Callsign, Cid = e.Cid, Sector = sec, At = e.At };
+                        _version++;
+                    }
                     return true;
                 }
                 return false;
@@ -93,7 +105,7 @@ namespace CrcCompanion.Core
         /// <summary>CRC restarted, or the bridge went away: its CIDs no longer hold.</summary>
         public void Clear()
         {
-            lock (_sync) { _byCallsign.Clear(); _sectors.Clear(); }
+            lock (_sync) { _byCallsign.Clear(); _sectors.Clear(); _version++; }
         }
     }
 }

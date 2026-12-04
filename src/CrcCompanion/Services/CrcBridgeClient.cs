@@ -73,6 +73,53 @@ namespace CrcCompanion.Services
         {
             _thread = new Thread(Loop) { IsBackground = true, Name = "CRC bridge reader" };
             _thread.Start();
+            _share = new Timer(_ => ShareCids(), null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
+        }
+
+        // Handing the bridge's CIDs to the vUSALink app (SharedCidFile), so its "/U" commands take a CID without a QF.
+        private Timer? _share;
+        private int _sharedVersion = -1;
+        private DateTime _sharedWrite = DateTime.MinValue, _sharedAt = DateTime.MinValue;
+
+        /// <summary>%LOCALAPPDATA%\vUSALinkApp\eramv2-cids.json, the file vUSALink imports CIDs from.</summary>
+        public static string SharedCidPath => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "vUSALinkApp", "eramv2-cids.json");
+
+        /// <summary>
+        /// Rewrites the shared file when the bridge's CIDs changed, when another program (ERAMv2) rewrote it, and once a
+        /// minute while there are CIDs (the app only takes flights it sees on VATSIM, so a pilot who connects later
+        /// gets in then). Only when the vUSALink app is installed: its folder is never created.
+        /// </summary>
+        private int _sharing;
+
+        private void ShareCids()
+        {
+            if (Interlocked.Exchange(ref _sharing, 1) == 1) return;   // the last tick is still writing
+            try
+            {
+                var path = SharedCidPath;
+                var dir = Path.GetDirectoryName(path)!;
+                if (!Directory.Exists(dir)) return;
+                int version = Cids.Version;
+                var stamp = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
+                var now = DateTime.UtcNow;
+                bool due = version != _sharedVersion
+                    || (Cids.Count > 0 && (stamp != _sharedWrite || now - _sharedAt > TimeSpan.FromMinutes(1)));
+                if (!due) return;
+                if (Cids.Count == 0 && _sharedVersion == -1) { _sharedVersion = version; return; }   // nothing learned yet
+                var text = SharedCidFile.Merge(File.Exists(path) ? File.ReadAllText(path) : null, Cids.All(), now);
+                // Write then swap, so the app never reads half a file.
+                var tmp = path + ".companion.tmp";
+                File.WriteAllText(tmp, text);
+                File.Move(tmp, path, true);
+                _sharedVersion = version;
+                _sharedWrite = File.GetLastWriteTimeUtc(path);
+                _sharedAt = now;
+            }
+            catch (IOException) { }                     // the app or ERAMv2 has it open: next tick
+            catch (UnauthorizedAccessException) { }
+            catch (Exception e) { Program.LogError(e); }
+            finally { Volatile.Write(ref _sharing, 0); }
         }
 
         /// <summary>One line of status for the tray menu and the troubleshooting docs.</summary>
@@ -181,6 +228,10 @@ namespace CrcCompanion.Services
             }
         }
 
-        public void Dispose() => _stop.Cancel();
+        public void Dispose()
+        {
+            _stop.Cancel();
+            _share?.Dispose();
+        }
     }
 }
