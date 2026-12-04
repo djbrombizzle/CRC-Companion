@@ -92,6 +92,8 @@ internal static class BridgeTests
         const string real = "2104\n643 DAL1600(30) B738/L 2642 459 350 KCVG.SILKS6.TRFWA..WINNA..NOTWO..LUCKK..HONID.Q81.NICKI..PLYER.TYNEE4.KRSW TCAS";
         eq("readout: CRC's QF readout", "DAL1600", BridgeCids.ReadoutCallsign(real, known, cidOf));
         eq("readout: CRC's QF readout, no CIDs known", "DAL1600", BridgeCids.ReadoutCallsign(real, known));
+        eq("readout: a mark after the callsign", "APK647", BridgeCids.ReadoutCallsign("0322\n603 APK647*(43) B772/L\n1311 486 340 KORD..DENNT", w => w == "APK647", w => w == "APK647" ? "603" : null));
+        eq("readout: a mark, no CIDs known", "APK647", BridgeCids.ReadoutCallsign("0322\n603 APK647*(43) B772/L", w => w == "APK647"));
         eq("readout: no owning sector", "N123AB", BridgeCids.ReadoutCallsign("0812\r\n4A2 n123ab C172/G 1200 110 050 KJYO..", known));
         eq("readout: unknown flight", null, BridgeCids.ReadoutCallsign("2104\n123 DAL9(30) B738/L", known));
         eq("readout: empty", null, BridgeCids.ReadoutCallsign("", known));

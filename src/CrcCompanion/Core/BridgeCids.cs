@@ -36,8 +36,8 @@ namespace CrcCompanion.Core
         {
             var words = text.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(w => w.Trim().ToUpperInvariant()).ToArray();
-            // "DAL1600(30)": the callsign without the owning sector.
-            static string Bare(string w) { int p = w.IndexOf('('); return p > 0 ? w.Substring(0, p) : w; }
+            // "DAL1600(30)", "APK647*(43)": the callsign without the owning sector or any mark CRC adds after it.
+            static string Bare(string w) { int n = 0; while (n < w.Length && char.IsLetterOrDigit(w[n])) n++; return w.Substring(0, n); }
             static bool Shape(string w) => w.Length >= 2 && w.Length <= 10 && char.IsLetter(w[0]) && w.All(char.IsLetterOrDigit);
             var flights = words.Select(Bare).Where(w => Shape(w) && isFlight(w)).ToList();
             if (cidOf != null)
