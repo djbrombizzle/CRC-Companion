@@ -186,10 +186,10 @@ The **VIEWS** button opens a grid that copies CRC's ERAM VIEWS menu. Every butto
 | CFR | [12](#12-cfr-continuous-flight-plan-readout) |
 | UA | [13](#13-ua-update-area) |
 | MRP LIST | [14](#14-mrp-list-meter-reference-point) |
-| CPDLC ADV, CPDLC HIST, CPDLC MSGOUT, CPDLC TOC SET | [15](#15-cpdlc-views) |
+| CPDLC ADV, CPDLC HIST, CPDLC MSGOUT, CPDLC TOC SET, CPDLC LST | [15](#15-cpdlc-views) |
 | AUTO HO INHIB, CODE, CONFLCT ALERT, CRR, FLIGHT EVENT, GROUP SUP, HOLD LIST, SAA FILTER | [16](#16-the-other-grid-views) |
 
-A lit button means its view is shown. **IN SECTOR** is a companion extra with its own button in a row under the grid.
+A lit button means its view is shown. **IN SECTOR** and **CPDLC LST** are companion extras, with their own buttons in a row under the grid.
 
 ---
 
@@ -640,7 +640,7 @@ The sequencing is a port of VATFLOW's own metering code, and it uses VATFLOW's r
 
 ## 15. CPDLC views
 
-The four CPDLC buttons show the datalink traffic for your ARTCC from [vUSAlink](https://github.com/djbrombizzle/vUSAlink)'s shared hub.
+The CPDLC buttons show the datalink traffic for your ARTCC from [vUSAlink](https://github.com/djbrombizzle/vUSAlink)'s shared hub.
 
 These views **only read**: uplinks are still sent from the vUSAlink EDST. The companion reads the hub's public feed every 10 seconds while a CPDLC view is open. It sends only your airspace (`KZDC`), never your CID, so it can't disturb your EDST session (the hub allows one session per CID).
 
@@ -699,6 +699,16 @@ ERAM's MESSAGE OUT view, covering the last 30 minutes.
 ### CPDLC TOC SET
 
 Shows whether the hub link is up, and lists the aircraft logged on to CPDLC in your ARTCC. For each one it gives the frequency it's tuned to now, its last CONTACT or MONITOR uplink, and the pilot's reply.
+
+### CPDLC LST
+
+Who you can reach by CPDLC right now: the aircraft logged on to CPDLC that are tuned to your voice frequency. It's the same list as the vUSAlink EDST's CPDLC LIST window, and its button sits beside IN SECTOR under the VIEWS grid.
+
+- **First line:** your position, your frequency and how many aircraft are listed, for example `DC_32_CTR 133.750 3 A/C`.
+- **Each aircraft:** the CRC CID when known, the callsign and the altitude in hundreds of feet, for example `643 DAL1600 350`. Sorted by callsign.
+- **Where it comes from:** CPDLC logons from the vUSAlink hub, and each pilot's tuned frequency from VATSIM's transceiver data (updated every 15 seconds). No sign-in is needed.
+- **`NO VOICE FREQUENCY`:** the companion doesn't know your frequency yet. Set your CID in the tray menu and connect to VATSIM as a controller.
+- **`NO CPDLC AIRCRAFT ON FREQ`:** nobody tuned to your frequency is logged on to CPDLC.
 
 ### Good to know
 

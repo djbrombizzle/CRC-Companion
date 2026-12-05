@@ -571,5 +571,20 @@ namespace CrcCompanion.Core
                                  f.ToString("0.000", CultureInfo.InvariantCulture) == freq);
             return string.Join(" ", words);
         }
+
+        /// <summary>
+        /// CPDLC LST, as the vUSAlink EDST's CPDLC LIST window: the aircraft logged on to CPDLC whose radio (any of its
+        /// transceivers, from VATSIM) is tuned to your voice frequency, by callsign. Empty while your frequency isn't known.
+        /// </summary>
+        public static List<string> OnFrequency(IEnumerable<string> connected, IReadOnlyDictionary<string, List<Transceiver>>? radios, long myFrequencyHz)
+        {
+            if (myFrequencyHz <= 0 || radios == null) return new List<string>();
+            return connected
+                .Where(cs => radios.TryGetValue(cs, out var tx) && tx.Any(t => VatsimFeed.SameFrequency(t.FrequencyHz, myFrequencyHz)))
+                .Select(cs => cs.ToUpperInvariant())
+                .Distinct()
+                .OrderBy(cs => cs, StringComparer.Ordinal)
+                .ToList();
+        }
     }
 }

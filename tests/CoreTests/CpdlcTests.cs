@@ -163,5 +163,19 @@ internal static class CpdlcTests
         // Hub restart: ids start over, log restarts.
         log2.Merge(CpdlcHub.ParseMonitor(Reply("KZDC", 2, new string[0], Msg(2, T0 + 500, "up", "KZDC", "N9", "HI")))!, now);
         eq("hub restart resets log", 1, log2.Count);
+
+        // CPDLC LST: logged on AND tuned to my voice frequency (any transceiver), by callsign.
+        const long My = 133_750_000;
+        var radios = new Dictionary<string, List<Transceiver>>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["UAL1183"] = new List<Transceiver> { new Transceiver { FrequencyHz = 133_750_000 } },
+            ["DAL1600"] = new List<Transceiver> { new Transceiver { FrequencyHz = 121_500_000 }, new Transceiver { FrequencyHz = 133_750_001 } },
+            ["AAL1"] = new List<Transceiver> { new Transceiver { FrequencyHz = 133_750_000 } },
+            ["SWA9"] = new List<Transceiver> { new Transceiver { FrequencyHz = 128_350_000 } },
+        };
+        var on = new[] { "ual1183", "DAL1600", "SWA9", "JBU5" };
+        eq("cpdlc lst: logged on and on my frequency", "DAL1600 UAL1183", string.Join(" ", CpdlcLog.OnFrequency(on, radios, My)));
+        eq("cpdlc lst: my frequency unknown", 0, CpdlcLog.OnFrequency(on, radios, 0).Count);
+        eq("cpdlc lst: no transceiver data", 0, CpdlcLog.OnFrequency(on, null, My).Count);
     }
 }

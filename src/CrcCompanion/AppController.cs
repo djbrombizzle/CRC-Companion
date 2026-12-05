@@ -69,7 +69,7 @@ namespace CrcCompanion
         {
             "AUTO HO INHIB", "CFR", "CODE", "CONFLCT ALERT", "CRR", "FLIGHT EVENT", "GROUP SUP",
             "HOLD LIST", "MRP LIST", "SAA FILTER", "UA",
-            "CPDLC ADV", "CPDLC HIST", "CPDLC MSGOUT", "CPDLC TOC SET",
+            "CPDLC ADV", "CPDLC HIST", "CPDLC MSGOUT", "CPDLC TOC SET", ViewsSelectorWindow.CpdlcListKey,
         };
 
         private static bool IsCpdlcKey(string key) => key.StartsWith("CPDLC ", StringComparison.Ordinal);
@@ -429,6 +429,7 @@ namespace CrcCompanion
             "CPDLC HIST" => new CpdlcHistView(this, s, this),
             "CPDLC MSGOUT" => new CpdlcMsgoutView(this, s, this),
             "CPDLC TOC SET" => new CpdlcTocView(this, s, this),
+            ViewsSelectorWindow.CpdlcListKey => new CpdlcListView(this, s, this),
             _ => throw new ArgumentException(key),
         };
 

@@ -8,7 +8,7 @@ using CrcCompanion.Core;
 namespace CrcCompanion.Ui
 {
     /// <summary>
-    /// Base for the four CPDLC views. Data is vUSAlink's KUSA hub log for your ARTCC (read-only: these views
+    /// Base for the CPDLC views. Data is vUSAlink's KUSA hub log for your ARTCC (read-only: these views
     /// show the datalink traffic; uplinks are still sent from the vUSAlink EDST).
     /// </summary>
     public abstract class CpdlcView : DataListView
@@ -634,6 +634,41 @@ namespace CrcCompanion.Ui
                 lines.Add(new DataLine { Text = text.TrimEnd(), Key = cs });
             }
             if (Log.Connected.Count == 0) lines.Add(None());
+            return lines;
+        }
+    }
+
+    /// <summary>
+    /// CPDLC LST: who you can reach by CPDLC right now. Like the vUSAlink EDST's CPDLC LIST window, it lists the aircraft
+    /// logged on to CPDLC (hub) that are tuned to your voice frequency (VATSIM transceivers), by callsign, with the
+    /// CRC CID when known and the altitude.
+    /// </summary>
+    public sealed class CpdlcListView : CpdlcView
+    {
+        public CpdlcListView(IViewHost h, ViewSettings s, ILiveSource l) : base(h, s, "CPDLC LST", l) { }
+        protected override string MenuTitle => "CL";
+        protected override int MinChars => 24;
+
+        protected override List<DataLine> Body(DateTime now)
+        {
+            long myHz = Live.Facility?.MyFrequencyHz ?? 0;
+            if (myHz <= 0) return new List<DataLine> { new DataLine { Text = "NO VOICE FREQUENCY" } };
+            var list = CpdlcLog.OnFrequency(Log.Connected, Live.Snapshot?.Transceivers, myHz);
+            var lines = new List<DataLine>
+            {
+                new DataLine
+                {
+                    Text = (Live.Facility!.MyCallsign + " " + (myHz / 1e6).ToString("0.000", CultureInfo.InvariantCulture) + " "
+                            + list.Count.ToString(CultureInfo.InvariantCulture) + " A/C").Trim(),
+                },
+            };
+            foreach (var cs in list)
+            {
+                var alt = Live.FindPilot(cs)?.Altitude ?? 0;
+                var fl = alt > 0 ? ((int)Math.Round(alt / 100.0)).ToString("000", CultureInfo.InvariantCulture) : "";
+                lines.Add(new DataLine { Text = (CidText(cs) + Fit(cs, StripFormat.CallsignChars) + " " + fl).TrimEnd(), Key = cs });
+            }
+            if (list.Count == 0) lines.Add(new DataLine { Text = "NO CPDLC AIRCRAFT ON FREQ" });
             return lines;
         }
     }
